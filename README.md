@@ -344,14 +344,6 @@ HTTP 400
 | 10 | Leitor inválido | 400 | 400 |
 | 11 | Livro_id inválido | 400 | 400 |
 
----
-
-### Ordem de execução
-
-```
-Teste 1 → Teste 2 → Teste 3 → Teste 4 → Teste 5 → Teste 6 → Teste 7
-```
-
 > **Atenção:** os testes dependem da ordem
 
 ---
