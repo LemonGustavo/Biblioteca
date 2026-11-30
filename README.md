@@ -75,6 +75,8 @@ src/
 
 # Comportamento do Sistema
 
+**Atenção**: Os testes abaixo foram feitos em um momento mais recente, portanto o arquivo diario_de_desenvolvimento/d07 - testes.md está desatualizado e serviu apenas para registro durante a criação do sistema.
+
 ## Preparação do ambiente
 
 ```bash
@@ -185,8 +187,6 @@ Saída:
 HTTP 409
 ```
 
-Resultado: OK.
-
 ---
 
 ## Teste 5 – Livro que não existe
@@ -219,7 +219,7 @@ curl -s -w '\nHTTP %{http_code}\n' -X PUT http://localhost:3000/emprestimos/1/de
 Saída:
 
 ```
-{"id":1,"livro":{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":true},"leitor":"João","data_emprestimo":"2026-11-30T02:20:12.524Z","data_devolucao":"2026-11-30T02:20:12.555Z","status":"DEVOLVIDO"}
+{"id":1,"livro":{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":true},"leitor":"João","data_emprestimo":"2026-11-30T06:46:52.808Z","data_devolucao":"2026-11-30T02:48:19.759Z","status":"DEVOLVIDO"}
 HTTP 200
 ```
 
@@ -241,7 +241,7 @@ curl -s -w '\nHTTP %{http_code}\n' http://localhost:3000/emprestimos
 ```
 
 ```
-[{"id":1,"livro":{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":true},"leitor":"João","data_emprestimo":"2026-11-30T02:20:12.524Z","data_devolucao":"2026-11-30T02:20:12.555Z","status":"DEVOLVIDO"}]
+[{"id":1,"livro":{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":true},"leitor":"João","data_emprestimo":"2026-11-30T06:28:54.639Z","data_devolucao":"2026-11-30T02:29:38.236Z","status":"DEVOLVIDO"}]
 HTTP 200
 ```
 
@@ -262,6 +262,70 @@ Saída:
 HTTP 409
 ```
 
+## Teste 8 - Devolver empréstimo inexistente
+
+**Esperado:** 404
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X PUT http://localhost:3000/emprestimos/999/devolucao
+```
+
+Saída:
+
+```bash
+{"message":"Empréstimo não encontrado","error":"Not Found","statusCode":404}
+HTTP 404
+```
+
+## Teste 9 - Id inválido
+
+**Esperado:** 400
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X PUT http://localhost:3000/emprestimos/abc/devolucao
+```
+
+Saída:
+
+```bash
+{"message":"Validation failed (numeric string is expected)","error":"Bad Request","statusCode":400}
+HTTP 400
+```
+
+## Teste 10 - Leitor inválido
+
+**Esperado:** 400
+
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X POST http://localhost:3000/emprestimos \
+  -H "Content-Type: application/json" -d '{"livro_id":1,"leitor":""}'
+```
+
+Saída:
+
+```bash
+{"message":["leitor should not be empty"],"error":"Bad Request","statusCode":400}
+HTTP 400
+```
+
+## Teste 11 - Livro_id inválido
+
+**Esperado:** 400
+
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X POST http://localhost:3000/emprestimos \
+  -H "Content-Type: application/json" -d '{"livro_id":"1","leitor":"João"}'
+```
+
+Saída:
+
+```bash
+{"message":["livro_id must be an integer number"],"error":"Bad Request","statusCode":400}
+HTTP 400
+```
+
 ---
 
 ## Resumo
@@ -275,6 +339,10 @@ HTTP 409
 | 5 | Livro inexistente | 404 | 404 |
 | 6 | Devolver empréstimo | 200 | 200 |
 | 7 | Devolver de novo | 409 | 409 |
+| 8 | Devolver empréstimo inexistente | 404 | 404 |
+| 9 | Id inválido | 400 | 400 |
+| 10 | Leitor inválido | 400 | 400 |
+| 11 | Livro_id inválido | 400 | 400 |
 
 ---
 
@@ -284,7 +352,8 @@ HTTP 409
 Teste 1 → Teste 2 → Teste 3 → Teste 4 → Teste 5 → Teste 6 → Teste 7
 ```
 
-! | Os testes dependem da ordem
+> **Atenção:** os testes dependem da ordem
+
 ---
 
 ### Encerrando
