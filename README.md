@@ -73,3 +73,223 @@ src/
         └── emprestimo.repository.typeorm.ts
 ```
 
+# Comportamento do Sistema
+
+## Preparação do ambiente
+
+```bash
+cp .env.example .env        # e definir DATABASE_PASSWORD
+docker compose up -d db     # sobe só o PostgreSQL, em segundo plano (-d)
+npm run start:dev           # inicia a API em modo watch
+```
+
+Para zerar o banco entre execuções: `docker compose down -v`.
+
+Para facilitar a leitura, os comandos abaixo usam este formato:
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' <demais argumentos>
+```
+
+---
+
+## Teste 1 – Cadastrar livro
+
+**Esperado:** 201 e livro criado com `disponivel: true`.
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X POST http://localhost:3000/livros \
+  -H "Content-Type: application/json" \
+  -d '{"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123"}'
+```
+
+Saída:
+
+```
+{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":true}
+HTTP 201
+```
+
+Conferência com `GET /livros`:
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' http://localhost:3000/livros
+```
+
+```
+[{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":true}]
+HTTP 200
+```
+
+---
+
+## Teste 2 – Validação de entrada
+
+**Esperado:** 400 com mensagens de validação.
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X POST http://localhost:3000/livros \
+  -H "Content-Type: application/json" \
+  -d '{"titulo":""}'
+```
+
+Saída:
+
+```
+{"message":["titulo should not be empty","autor should not be empty","autor must be a string","isbn should not be empty","isbn must be a string"],"error":"Bad Request","statusCode":400}
+HTTP 400
+```
+
+---
+
+## Teste 3 – Criar empréstimo
+
+**Esperado:** 201, empréstimo `ATIVO`, `data_devolucao` nula e livro com `disponivel: false`.
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X POST http://localhost:3000/emprestimos \
+  -H "Content-Type: application/json" \
+  -d '{"livro_id":1,"leitor":"João"}'
+
+curl -s -w '\nHTTP %{http_code}\n' http://localhost:3000/livros
+```
+
+Saída:
+
+```
+{"id":1,"livro":{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":false},"leitor":"João","data_emprestimo":"2026-11-30T02:20:12.524Z","data_devolucao":null,"status":"ATIVO"}
+HTTP 201
+
+[{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":false}]
+HTTP 200
+```
+
+---
+
+## Teste 4 – Emprestar livro indisponível
+
+**Esperado:** 409.
+
+O livro 1 continua emprestado (empréstimo 1, criado no teste 3, ainda `ATIVO`), então não é preciso nenhuma preparação: basta repetir o pedido.
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X POST http://localhost:3000/emprestimos \
+  -H "Content-Type: application/json" \
+  -d '{"livro_id":1,"leitor":"João"}'
+```
+
+Saída:
+
+```
+{"message":"Livro indisponível para empréstimo","error":"Conflict","statusCode":409}
+HTTP 409
+```
+
+Resultado: OK.
+
+---
+
+## Teste 5 – Livro que não existe
+
+**Esperado:** 404.
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X POST http://localhost:3000/emprestimos \
+  -H "Content-Type: application/json" \
+  -d '{"livro_id":999,"leitor":"Maria"}'
+```
+
+Saída:
+
+```
+{"message":"Livro não encontrado","error":"Not Found","statusCode":404}
+HTTP 404
+```
+
+---
+
+## Teste 6 – Devolver livro
+
+**Esperado:** 200, status `DEVOLVIDO`, `data_devolucao` preenchida e livro com `disponivel: true`.
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X PUT http://localhost:3000/emprestimos/1/devolucao
+```
+
+Saída:
+
+```
+{"id":1,"livro":{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":true},"leitor":"João","data_emprestimo":"2026-11-30T02:20:12.524Z","data_devolucao":"2026-11-30T02:20:12.555Z","status":"DEVOLVIDO"}
+HTTP 200
+```
+
+Conferência do livro:
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' http://localhost:3000/livros
+```
+
+```
+[{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":true}]
+HTTP 200
+```
+
+Conferência da lista de empréstimos (apenas o empréstimo 1 existe; os pedidos dos testes 4 e 5 foram recusados e não criaram nada):
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' http://localhost:3000/emprestimos
+```
+
+```
+[{"id":1,"livro":{"id":1,"titulo":"Dom Casmurro","autor":"Machado de Assis","isbn":"123","disponivel":true},"leitor":"João","data_emprestimo":"2026-11-30T02:20:12.524Z","data_devolucao":"2026-11-30T02:20:12.555Z","status":"DEVOLVIDO"}]
+HTTP 200
+```
+
+---
+
+## Teste 7 – Devolver duas vezes
+
+**Esperado:** 409.
+
+```bash
+curl -s -w '\nHTTP %{http_code}\n' -X PUT http://localhost:3000/emprestimos/1/devolucao
+```
+
+Saída:
+
+```
+{"message":"Empréstimo já devolvido","error":"Conflict","statusCode":409}
+HTTP 409
+```
+
+---
+
+## Resumo
+
+| # | Cenário | Esperado | Obtido |
+|---|---|---|---|
+| 1 | Cadastrar livro | 201 | 201 |
+| 2 | Body inválido | 400 | 400 |
+| 3 | Criar empréstimo | 201 | 201 |
+| 4 | Emprestar livro indisponível | 409 | 409 |
+| 5 | Livro inexistente | 404 | 404 |
+| 6 | Devolver empréstimo | 200 | 200 |
+| 7 | Devolver de novo | 409 | 409 |
+
+---
+
+### Ordem de execução
+
+```
+Teste 1 → Teste 2 → Teste 3 → Teste 4 → Teste 5 → Teste 6 → Teste 7
+```
+
+! | Os testes dependem da ordem
+---
+
+### Encerrando
+
+```bash
+docker compose down        # para e remove os containers
+docker compose down -v     # também APAGA o volume do banco
+```
