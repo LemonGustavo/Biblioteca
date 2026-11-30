@@ -5,7 +5,7 @@ Controller < Service < Repository < Banco de dados
 
 - Cada domínio é um módulo NestJS (`LivroModule`, `EmprestimoModule`)
 - Controller: recebe HTTP, valida entrada (DTO/Pipe), chama o Service. Não deverá acessar o Repository.
-- Service: regras de negócio. Não deve conhecer HTTP, nem SQL.
+- Service: regras de negócio. Não deve conhecer SQL.
 - Repository: acessa os dados. Não tem regras de negócio.
 - Injeção de dependência via container Nest; repositórios serão registrados por tokens (Symbol).
 
@@ -51,8 +51,6 @@ Controller < Service < Repository < Banco de dados
 src/
 ├── main.ts
 ├── app.module.ts
-├── config/
-│   └── typeorm.config.ts
 ├── livro/
 │   ├── livro.module.ts
 │   ├── livro.controller.ts

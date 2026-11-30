@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable, NotAcceptableException, NotFoundException } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Emprestimo, StatusEmprestimo } from "./emprestimo.entity";
 import { CriarEmprestimoDto } from "./dto/criar-emprestimo.dto";
 import { EMPRESTIMO_REPOSITORY } from "./repository/emprestimo.repository";

@@ -1,4 +1,4 @@
-import { IsInt, IsNotEmpty, isNotEmpty, IsString, isString } from "class-validator";
+import { IsInt, IsNotEmpty, IsString } from "class-validator";
 
 export class CriarEmprestimoDto {
     @IsInt()

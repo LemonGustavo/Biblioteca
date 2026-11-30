@@ -1,6 +1,5 @@
 import { Emprestimo } from "../emprestimo.entity";
 import { Livro } from "../../livro/livro.entity";
-import { promises } from "dns";
 
 export const EMPRESTIMO_REPOSITORY = Symbol('EMPRESTIMO_REPOSITORY');
 
